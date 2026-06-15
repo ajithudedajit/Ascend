@@ -1,0 +1,19 @@
+# Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.g.dart
+*.freezed.dart
+
+# Firebase
+.firebase/
+functions/lib/
+functions/node_modules/
+
+# Secrets / config (never commit)
+google-services.json
+GoogleService-Info.plist
+lib/firebase_options.dart
+.env

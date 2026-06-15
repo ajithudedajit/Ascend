@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function isAdmin() { return isSignedIn() && role() in ['admin','superadmin']; }
+
+    // Deny by default: anything not explicitly allowed is locked.
+    match /{document=**} { allow read, write: if false; }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      // Users may edit own profile but never their role.
+      allow create, update: if request.auth.uid == uid
+        && !request.resource.data.keys().hasAny(['role']);
+
+      match /saved/{itemId} {
+        allow read, write: if isSignedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Content collections: all signed-in users read; only admins write.
+    // Real writes go through Cloud Functions for server-side validation.
+    match /internships/{id}    { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /hackathons/{id}     { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /certifications/{id} { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /notes/{id}          { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /pyqs/{id}           { allow read: if isSignedIn(); allow write: if isAdmin(); }
+    match /experiences/{id}    { allow read: if isSignedIn(); allow write: if isAdmin(); }
+  }
+}

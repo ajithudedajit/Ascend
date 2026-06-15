@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && request.auth.token.role in ['admin','superadmin']; }
+    function isPdfUnder(maxBytes) {
+      return request.resource.size < maxBytes
+        && request.resource.contentType == 'application/pdf';
+    }
+
+    match /{allPaths=**} { allow read, write: if false; } // deny by default
+
+    match /notes/{branch}/{year}/{fileId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isPdfUnder(25 * 1024 * 1024);
+    }
+    match /pyqs/{branch}/{year}/{fileId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() && isPdfUnder(25 * 1024 * 1024);
+    }
+  }
+}
